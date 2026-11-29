@@ -17,6 +17,7 @@ export default function Profile() {
   const stats = usePlayerStats();
   const streak = stats?.streak ?? 0;
   const [name, setName] = useState<string | null>(null), [addr, setAddr] = useState<string | null>(null), [msg, setMsg] = useState("");
+  const [addrCopied, setAddrCopied] = useState(false);
   const [showWalletSetup, setShowWalletSetup] = useState(false);
   const hasInApp = !!user && hasWallet(network);
   const ws = useWalletSync(network, hasInApp, false);
@@ -108,8 +109,8 @@ export default function Profile() {
               ) : ws.address ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                   <span style={{ fontSize: 11, fontWeight: 800, color: "#4a4436" }}>YOUR ADDRESS</span>
-                  <button onClick={() => { navigator.clipboard.writeText(ws.address!); setMsg("Address copied."); }} style={{ background: "#fff", color: "#111", border: "2px solid #111", borderRadius: 12, padding: "8px 10px", fontSize: 12, textAlign: "left", overflowWrap: "anywhere", cursor: "pointer" }} className="mono">{ws.address}</button>
-                  <span style={{ fontSize: 11, color: "#4a4436" }}>Tap to copy</span>
+                  <button onClick={() => { navigator.clipboard?.writeText(ws.address!); setAddrCopied(true); setTimeout(() => setAddrCopied(false), 2000); }} style={{ background: "#fff", color: "#111", border: "2px solid #111", borderRadius: 12, padding: "8px 10px", fontSize: 12, textAlign: "left", overflowWrap: "anywhere", cursor: "pointer" }} className="mono">{ws.address}</button>
+                  <span style={{ fontSize: 11, fontWeight: addrCopied ? 700 : 400, color: addrCopied ? "#3d6b00" : "#4a4436" }}>{addrCopied ? "Copied ✓" : "Tap to copy"}</span>
                 </div>
               ) : (
                 <div style={{ fontSize: 12, color: "#4a4436" }}>{ws.status === "error" ? (ws.error || "Could not open wallet.") : "Opening local wallet…"}</div>
