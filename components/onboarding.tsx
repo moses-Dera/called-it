@@ -1,24 +1,26 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Img } from "./ui";
 import { useNetwork } from "@/lib/cloud";
 import { isShielded, saveProfile, useStore } from "@/lib/store";
-import { walletAdvice } from "@/lib/wallets";
+import { hasWallet } from "@/lib/wallet-sync";
 
 const STEPS = [
   { title: "Call the score", desc: "Pick the final score before kickoff.", bg: "var(--sky)", img: "seal" },
   { title: "It's sealed", desc: "Your call is locked with a unique fingerprint. Nobody can peek or change it — not even us.", bg: "var(--amber)", img: "seal" },
   { title: "Prove it later", desc: "After the match, your seal opens. The timestamp proves you called it before kickoff.", bg: "var(--lime)", img: "seal" },
-  { title: "Get paid privately", desc: "Contest winners are paid in shielded ZEC straight to their own wallet. Paste your wallet address now, or add it later in Profile.", bg: "var(--lilac)", img: "seal" },
+  { title: "Get paid privately", desc: "Contest winners are paid in shielded ZEC. Create your inbuilt wallet inside the app in one tap, or paste your own address.", bg: "var(--lilac)", img: "seal" },
 ];
 const WALLET_STEP = STEPS.length - 1;
 
 export function Onboarding() {
+  const router = useRouter();
   const [show, setShow] = useState(false);
   const [step, setStep] = useState(0);
   const network = useNetwork();
   const saved = useStore().profile.address;
+  const hasInApp = hasWallet(network);
   const [addr, setAddr] = useState(""), [err, setErr] = useState("");
 
   useEffect(() => {
@@ -45,15 +47,18 @@ export function Onboarding() {
         <Img n={STEPS[step].img} size={80} style={{ margin: "0 auto" }} />
         <div className="display" style={{ fontSize: 28 }}>{STEPS[step].title}</div>
         <p style={{ margin: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.5 }}>{STEPS[step].desc}</p>
-        {step === WALLET_STEP && !saved && (
+        {step === WALLET_STEP && !saved && !hasInApp && (
           <div style={{ display: "flex", flexDirection: "column", gap: 8, textAlign: "left" }}>
-            <input aria-label="Your Zcash wallet address" value={addr} onChange={(e) => { setAddr(e.target.value); setErr(""); }} placeholder={network === "testnet" ? "utest1… (testnet)" : "u1… or zs1…"} autoComplete="off" spellCheck={false} className="mono"
+            <button type="button" onClick={() => { finish(); router.push("/vault"); }} style={{ minHeight: 46, borderRadius: 14, border: "2px solid #111", background: "var(--lime)", color: "#111", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>
+              Create inbuilt wallet →
+            </button>
+            <span style={{ fontSize: 12, fontWeight: 700, textAlign: "center", color: "rgba(17,17,17,.65)" }}>or paste an external shielded address</span>
+            <input aria-label="Your Zcash wallet address" value={addr} onChange={(e) => { setAddr(e.target.value); setErr(""); }} placeholder={network === "testnet" ? "utest1… (testnet, optional)" : "u1… or zs1… (optional)"} autoComplete="off" spellCheck={false} className="mono"
               style={{ height: 48, borderRadius: 14, border: "2px solid #111", background: "#fff", color: "#111", padding: "0 12px", fontSize: 13 }} />
             {err && <span role="alert" style={{ fontSize: 13, fontWeight: 800, color: "#9a2d1d" }}>{err}</span>}
-            <span style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.5 }}>No wallet yet? Get {walletAdvice(network).apps.map((a, k) => <span key={a.name}>{k ? " or " : ""}<a href={a.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>{a.name}</a></span>)} (free). {walletAdvice(network).setup}</span>
           </div>
         )}
-        {step === WALLET_STEP && saved && <p style={{ margin: 0, fontSize: 13, fontWeight: 800 }}>✓ Wallet saved</p>}
+        {step === WALLET_STEP && (saved || hasInApp) && <p style={{ margin: 0, fontSize: 13, fontWeight: 800 }}>✓ Inbuilt wallet ready</p>}
 
         <div style={{ display: "flex", justifyContent: "center", gap: 8, margin: "4px 0" }}>
           {STEPS.map((_, i) => (
