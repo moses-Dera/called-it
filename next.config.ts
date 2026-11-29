@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
     const connectSrc = ["'self'", relayTestnet, relayMainnet, sbOrigin, sbWs, sentryOrigin].filter(Boolean).join(" ");
     const walletCsp = [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
+      `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:${isDev ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",
