@@ -361,6 +361,30 @@ export default function Vault() {
                 {sendTx && <a href={explorerTx(sendTx, network)} target="_blank" rel="noopener noreferrer" className="mono" style={{ fontSize: 11, color: "#111", textDecoration: "underline", overflowWrap: "anywhere" }}>View transaction {sendTx.slice(0, 18)}… ↗</a>}
               </div>
             )}
+            {ws.history.length > 0 && !ws.missingAccount && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, borderTop: "2px dashed #c9bfa6", paddingTop: 10 }}>
+                <span style={{ fontSize: 11, fontWeight: 800, color: "#4a4436" }}>RECENT ACTIVITY</span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 160, overflowY: "auto", paddingRight: 4 }}>
+                  {ws.history.map((tx) => {
+                    const incoming = tx.delta >= BigInt(0);
+                    const amt = zecOf(incoming ? tx.delta : -tx.delta);
+                    const unit = network === "testnet" ? "TAZ" : "ZEC";
+                    const confs = tx.height && ws.height ? Math.max(0, ws.height - tx.height + 1) : null;
+                    const statusText = tx.height == null ? "Pending" : confs !== null && confs < 3 ? `Confirming (${confs}/3)` : "Confirmed";
+                    return (
+                      <a key={tx.txid} href={explorerTx(tx.txid, network)} target="_blank" rel="noopener noreferrer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 12, color: "#111", textDecoration: "none", borderBottom: "1px solid #e3dac3", paddingBottom: 5 }}>
+                        <span style={{ fontWeight: 700 }}>
+                          {incoming ? "↓ Received" : "↑ Sent"} · <span style={{ fontWeight: 500, color: "#4a4436" }}>{statusText}</span>
+                        </span>
+                        <b style={{ color: incoming ? "#3d6b00" : "#111", whiteSpace: "nowrap" }}>
+                          {incoming ? "+" : "−"}{amt} {unit}
+                        </b>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </section>
         )}
 

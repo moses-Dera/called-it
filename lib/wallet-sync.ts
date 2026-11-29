@@ -6,10 +6,18 @@ import { detectPrizes } from "./wallet-prizes";
 import { cloudRpc, type SponsorPrize } from "./cloud";
 import type { Network } from "./zaddr";
 
+export type WalletTx = {
+  txid: string;
+  delta: bigint;
+  height: number | null;
+  time: number | null;
+};
+
 type WalletState = {
   status: "idle" | "opening" | "syncing" | "ready" | "error";
   address: string | null;
   balance: { total: bigint; spendable: bigint } | null;
+  history: WalletTx[];
   accountId: string | null;
   height: number | null;
   error: string | null;
@@ -22,7 +30,7 @@ const SYNC_INTERVAL = 60_000;
 const CONFIRMING_INTERVAL = 30_000;
 const MOUNT_DELAY_MS = 400;
 const RETRY_DELAYS = [15_000, 30_000, 60_000];
-const initial: WalletState = { status: "idle", address: null, balance: null, accountId: null, height: null, error: null, lastSync: null, missingAccount: false };
+const initial: WalletState = { status: "idle", address: null, balance: null, history: [], accountId: null, height: null, error: null, lastSync: null, missingAccount: false };
 
 let state: WalletState = initial;
 let wallet: WalletClient | null = null;
@@ -49,11 +57,25 @@ async function requestPersistence() {
   } catch {}
 }
 
+async function readHistory(w: WalletClient, accountId: string): Promise<WalletTx[]> {
+  try {
+    const page = await w.getHistory({ accountId, limit: 15 } as never);
+    return (page?.items ?? []).map((it) => ({
+      txid: String(it.txid),
+      delta: it.balanceDelta,
+      height: it.minedHeight ?? null,
+      time: it.blockTime ?? null,
+    }));
+  } catch {
+    return state.history;
+  }
+}
+
 async function ensureLocal(network: Network) {
   if (wallet && walletNet !== network) {
     wallet = null;
     walletNet = null;
-    set({ address: null, balance: null, accountId: null, height: null, error: null, lastSync: null, missingAccount: false });
+    set({ address: null, balance: null, history: [], accountId: null, height: null, error: null, lastSync: null, missingAccount: false });
   }
   if (!wallet) {
     set({ status: state.address ? state.status : "opening", error: null, missingAccount: false });
@@ -62,16 +84,18 @@ async function ensureLocal(network: Network) {
   }
   const [acct] = await wallet.accounts.list();
   if (!acct) {
-    set({ status: "ready", accountId: null, address: null, balance: null, height: null, error: null, missingAccount: true });
+    set({ status: "ready", accountId: null, address: null, balance: null, history: [], height: null, error: null, missingAccount: true });
     return null;
   }
   const addr = state.address ?? await addressOf(wallet, acct.id);
   const bal = await balanceOf(wallet, acct.id);
+  const hist = await readHistory(wallet, acct.id);
   set({
     status: state.status === "opening" || state.status === "idle" ? "ready" : state.status,
     accountId: acct.id,
     address: addr,
     balance: bal,
+    history: hist,
     missingAccount: false,
   });
   return acct;
@@ -102,8 +126,9 @@ async function doSync(network: Network) {
     const h = s?.scan?.fullyScannedHeight ?? null;
     const freshAddr = await addressOf(wallet, acct.id);
     const freshBal = await balanceOf(wallet, acct.id);
+    const freshHist = await readHistory(wallet, acct.id);
     failCount = 0;
-    set({ status: "ready", address: freshAddr, balance: freshBal, height: h, error: null, lastSync: Date.now(), missingAccount: false });
+    set({ status: "ready", address: freshAddr, balance: freshBal, history: freshHist, height: h, error: null, lastSync: Date.now(), missingAccount: false });
     if (freshBal && freshBal.total > freshBal.spendable && autoSyncHolders > 0) {
       retryTimer = setTimeout(() => { retryTimer = null; doSync(network); }, CONFIRMING_INTERVAL);
     }
