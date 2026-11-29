@@ -122,7 +122,10 @@ async function doSync(network: Network) {
     }
 
     set({ status: "syncing", error: null });
-    const s = await syncWallet(wallet, undefined, 2) as { scan?: { fullyScannedHeight?: number } };
+    const s = await Promise.race([
+      syncWallet(wallet, undefined, 2, 40_000) as Promise<{ scan?: { fullyScannedHeight?: number } }>,
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Sync timed out")), 50_000)),
+    ]);
     const h = s?.scan?.fullyScannedHeight ?? null;
     const freshAddr = await addressOf(wallet, acct.id);
     const freshBal = await balanceOf(wallet, acct.id);

@@ -80,10 +80,12 @@ export async function addressOf(wallet: WalletClient, accountId: string) {
 }
 
 /** Sync to the chain tip, retrying when the connection drops (progress is kept between tries). */
-export async function syncWallet(wallet: WalletClient, onStatus?: (s: unknown) => void, tries = 20) {
+export async function syncWallet(wallet: WalletClient, onStatus?: (s: unknown) => void, tries = 20, timeoutMs = 45_000) {
   for (let i = 1; ; i++) {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(new Error("Sync timed out")), timeoutMs);
     try {
-      const s = await wallet.sync();
+      const s = await wallet.sync({ signal: ac.signal });
       onStatus?.(s);
       return s;
     } catch (e) {
@@ -91,6 +93,8 @@ export async function syncWallet(wallet: WalletClient, onStatus?: (s: unknown) =
       if (!retry || i >= tries) throw e;
       onStatus?.({ retrying: i });
       await new Promise((r) => setTimeout(r, Math.min(2000 * i, 15000)));
+    } finally {
+      clearTimeout(t);
     }
   }
 }
