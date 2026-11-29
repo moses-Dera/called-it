@@ -102,7 +102,7 @@ function HomeFixturesInner() {
         </div>
       )}
       {open.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>No fixtures open right now. New ones appear here.</div>}
-      <div className="fixture-grid">{list.map((f) => (
+      <div className="fixture-grid" style={showAll ? { maxHeight: 400, overflowY: "auto", paddingRight: 4 } : undefined}>{list.map((f) => (
         <Link key={f.id} href={`/seal?f=${f.id}`} style={{ display: "flex", alignItems: "stretch", color: "#111", background: "var(--paper)", borderRadius: 16, overflow: "hidden", minHeight: 64 }}>
           <div style={{ flex: 1, padding: "10px 14px", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, borderRight: "2px dashed #c9bfa6", minWidth: 0 }}>
             <div className="display" style={{ fontSize: 17 }}>{f.home} vs {f.away}</div>
