@@ -21,13 +21,13 @@ export async function unlockWalletPhrase(network: Network, actionLabel: string):
 
   const pass = await askText({
     title: "Unlock your wallet",
-    body: `Enter your wallet passphrase to ${actionLabel}.`,
-    placeholder: "Wallet passphrase",
+    body: `Enter your wallet password to ${actionLabel}.`,
+    placeholder: "Wallet password",
     confirmLabel: "Unlock",
     type: "password",
   });
   if (pass === null) return null;
-  if (!pass) throw new Error("Enter your wallet passphrase.");
+  if (!pass) throw new Error("Enter your wallet password.");
 
   try {
     return await decryptPhrase(
@@ -35,6 +35,6 @@ export async function unlockWalletPhrase(network: Network, actionLabel: string):
       pass,
     );
   } catch {
-    throw new Error("Wrong wallet passphrase.");
+    throw new Error("Wrong wallet password. This is the password you chose when you created the wallet.");
   }
 }

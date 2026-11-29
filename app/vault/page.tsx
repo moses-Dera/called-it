@@ -44,12 +44,14 @@ export default function Vault() {
   const [seedInput, setSeedInput] = useState(""), [seedPass, setSeedPass] = useState(""), [seedPass2, setSeedPass2] = useState("");
   const [recoveryWords, setRecoveryWords] = useState<string[] | null>(null);
   const [recoveryMsg, setRecoveryMsg] = useState("");
+  const [recoveryRevealed, setRecoveryRevealed] = useState(false);
+  const [recoveryCopied, setRecoveryCopied] = useState(false);
 
   async function restoreFromWords() {
     const clean = seedInput.trim().toLowerCase().replace(/\s+/g, " ");
     if (!isPhrase(clean)) return setRestoreMsg("Those 24 recovery words aren't valid.");
-    if (seedPass.length < 8) return setRestoreMsg("Choose a passphrase of at least 8 characters.");
-    if (seedPass !== seedPass2) return setRestoreMsg("Passphrases don't match.");
+    if (seedPass.length < 8) return setRestoreMsg("Choose a password of at least 8 characters.");
+    if (seedPass !== seedPass2) return setRestoreMsg("Passwords don't match.");
     if (signedIn) {
       const existing = await getWalletBackup(network).catch(() => null);
       if (existing) {
@@ -205,8 +207,8 @@ export default function Vault() {
               <div style={{ display: "flex", flexDirection: "column", gap: 8, background: "#fff", border: "2px solid #111", borderRadius: 14, padding: 12 }}>
                 <span style={{ fontSize: 12, fontWeight: 800 }}>RESTORE FROM 24 RECOVERY WORDS</span>
                 <textarea rows={3} value={seedInput} onChange={(e) => setSeedInput(e.target.value)} placeholder="Enter your 24 words separated by spaces…" autoComplete="off" spellCheck={false} className="mono" style={{ borderRadius: 10, border: "2px solid #111", padding: 8, fontSize: 12, width: "100%", color: "#111", background: "var(--paper)" }} />
-                <input type="password" value={seedPass} onChange={(e) => setSeedPass(e.target.value)} placeholder="New passphrase (8+ characters)" autoComplete="new-password" style={{ height: 40, borderRadius: 10, border: "2px solid #111", padding: "0 10px", fontSize: 13, color: "#111", background: "#fff" }} />
-                <input type="password" value={seedPass2} onChange={(e) => setSeedPass2(e.target.value)} placeholder="Confirm passphrase" autoComplete="new-password" style={{ height: 40, borderRadius: 10, border: "2px solid #111", padding: "0 10px", fontSize: 13, color: "#111", background: "#fff" }} />
+                <input type="password" value={seedPass} onChange={(e) => setSeedPass(e.target.value)} placeholder="New password (8+ characters)" autoComplete="new-password" style={{ height: 40, borderRadius: 10, border: "2px solid #111", padding: "0 10px", fontSize: 13, color: "#111", background: "#fff" }} />
+                <input type="password" value={seedPass2} onChange={(e) => setSeedPass2(e.target.value)} placeholder="Confirm password" autoComplete="new-password" style={{ height: 40, borderRadius: 10, border: "2px solid #111", padding: "0 10px", fontSize: 13, color: "#111", background: "#fff" }} />
                 <button type="button" disabled={restoring} onClick={restoreFromWords} className="btn" style={{ background: "#111", color: "var(--lime)", border: 0, minHeight: 40 }}>
                   {restoring ? "Restoring…" : "Import 24 words"}
                 </button>
@@ -274,7 +276,11 @@ export default function Vault() {
               )
             ) : (
               <div style={{ fontSize: 13, color: "#4a4436", lineHeight: 1.45 }}>
-                {ws.status === "error" ? `Could not reach sync server (${ws.error || "offline"}).` : "Opening your local shielded wallet…"}
+                {ws.status === "error"
+                  ? ws.error?.includes("already in use")
+                    ? "Wallet storage is already in use — close any other tabs running Called It, then tap Sync."
+                    : `Could not reach sync server (${ws.error || "offline"}).`
+                  : "Opening your local shielded wallet…"}
               </div>
             )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
@@ -468,7 +474,7 @@ export default function Vault() {
         </div>
       )}
       {recoveryWords && (
-        <div role="dialog" aria-modal="true" aria-label="24 recovery words" onClick={() => setRecoveryWords(null)} className="guide" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(5,7,10,.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+        <div role="dialog" aria-modal="true" aria-label="24 recovery words" onClick={() => { setRecoveryWords(null); setRecoveryRevealed(false); setRecoveryCopied(false); }} className="guide" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(5,7,10,.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div className="sheet paper" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 460, borderRadius: 26, padding: "22px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <span className="display" style={{ fontSize: 22 }}>24 recovery words</span>
@@ -477,15 +483,37 @@ export default function Vault() {
             <div style={{ background: "rgba(154,45,29,.1)", border: "2px solid #9a2d1d", borderRadius: 12, padding: "8px 12px", fontSize: 12, fontWeight: 700, color: "#9a2d1d", lineHeight: 1.45 }}>
               Anyone with these 24 words controls your funds. Never screenshot, share, or paste them into another site. Write them on paper.
             </div>
-            <div style={{ background: "#fff", border: "2px solid #111", borderRadius: 14, padding: 12, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "6px 10px" }}>
-              {recoveryWords.map((w, i) => (
-                <span key={i} className="mono" style={{ fontSize: 12, fontWeight: 700, color: "#111" }}>
-                  <b style={{ color: "#6b6455", fontWeight: 600 }}>{i + 1}.</b> {w}
-                </span>
-              ))}
+            <div style={{ position: "relative" }}>
+              <div style={{
+                background: "#fff", border: "2px solid #111", borderRadius: 14, padding: 12,
+                display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "6px 10px",
+                filter: recoveryRevealed ? "none" : "blur(6px)",
+                userSelect: recoveryRevealed ? "text" : "none",
+                transition: "filter 0.3s ease",
+              }}>
+                {recoveryWords.map((w, i) => (
+                  <span key={i} className="mono" style={{ fontSize: 12, fontWeight: 700, color: "#111" }}>
+                    <b style={{ color: "#6b6455", fontWeight: 600 }}>{i + 1}.</b> {w}
+                  </span>
+                ))}
+              </div>
+              {!recoveryRevealed && (
+                <button type="button" onClick={() => setRecoveryRevealed(true)} style={{
+                  position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                  background: "rgba(255,255,255,0.3)", border: 0, borderRadius: 14, cursor: "pointer",
+                  fontSize: 15, fontWeight: 800, color: "#111", gap: 6,
+                }}>
+                  👁 Reveal words
+                </button>
+              )}
             </div>
-            <button type="button" onClick={() => setRecoveryWords(null)} className="btn" style={{ background: "#111", color: "var(--lime)", border: 0 }}>
-              Hide recovery words
+            {recoveryRevealed && (
+              <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(recoveryWords.join(" ")); setRecoveryCopied(true); setTimeout(() => setRecoveryCopied(false), 2500); } catch {} }} className="btn" style={{ background: "transparent", border: "2px solid #9e9682", color: "#4a4436", fontSize: 13 }}>
+                {recoveryCopied ? "✓ Copied to clipboard" : "📋 Copy all 24 words"}
+              </button>
+            )}
+            <button type="button" onClick={() => { setRecoveryWords(null); setRecoveryRevealed(false); setRecoveryCopied(false); }} className="btn" style={{ background: "#111", color: "var(--lime)", border: 0 }}>
+              Done
             </button>
           </div>
         </div>

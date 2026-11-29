@@ -15,10 +15,12 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
   const [error, setError] = useState("");
   const [quizIdx, setQuizIdx] = useState<number[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
+  const [revealed, setRevealed] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   async function create() {
     if (pass.length < 8) return setError("At least 8 characters.");
-    if (pass !== pass2) return setError("Passphrases don't match.");
+    if (pass !== pass2) return setError("Passwords don't match.");
     const existing = await getWalletBackup(network).catch(() => null);
     if (existing) {
       const ok = await askConfirm({
@@ -40,6 +42,8 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
       const enc = await encryptPhrase(p, pass);
       await saveWalletBackup(network, enc.ciphertext, enc.iv, enc.salt, enc.kdf);
 
+      setRevealed(false);
+      setCopied(false);
       setStep("show-phrase");
       // Store address for the done callback
       (window as { __walletAddr?: string }).__walletAddr = addr;
@@ -70,16 +74,27 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
     onDone(addr);
   }
 
+  async function copyPhrase() {
+    try {
+      await navigator.clipboard.writeText(phrase);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   const btn = { minHeight: 48, padding: "0 20px", borderRadius: 14, border: "2px solid #111", background: "var(--lime)", color: "#111", fontWeight: 800, fontSize: 15, width: "100%" } as const;
+  const btnSecondary = { ...btn, background: "transparent", border: "2px solid #9e9682", color: "#4a4436", fontSize: 13 } as const;
   const inp = { minHeight: 46, padding: "0 14px", borderRadius: 12, border: "2px solid #111", background: "#fff", color: "#111", fontSize: 14, width: "100%" } as const;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 440 }}>
       {step === "passphrase" && <>
         <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Set up your wallet</h2>
-        <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>Choose a strong passphrase. You&apos;ll need it to restore your wallet on another device.</p>
-        <input style={inp} type="password" placeholder="Passphrase (8+ characters)" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
-        <input style={inp} type="password" placeholder="Confirm passphrase" value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" />
+        <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>Choose a strong password. You&apos;ll need it to unlock your wallet and view your recovery words.</p>
+        <input style={inp} type="password" placeholder="Password (8+ characters)" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
+        <input style={inp} type="password" placeholder="Confirm password" value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" />
         {error && <div style={{ color: "#9a2d1d", fontSize: 13, fontWeight: 700 }}>{error}</div>}
         <button style={btn} onClick={create}>Create wallet</button>
       </>}
@@ -90,19 +105,42 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
       </>}
 
       {step === "show-phrase" && <>
-        <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Write down your recovery phrase</h2>
+        <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Save your 24 recovery words</h2>
         <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>These 24 words are the only way to recover your wallet if you lose access. Write them on paper and keep them safe.</p>
-        <div style={{ background: "#fff", border: "2px solid #111", borderRadius: 14, padding: 14, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "6px 10px" }}>
-          {phrase.split(" ").map((w, i) => (
-            <span key={i} style={{ fontSize: 13, fontWeight: 600 }}><b style={{ color: "#4a4436", fontWeight: 500 }}>{i + 1}.</b> {w}</span>
-          ))}
+        <div style={{ position: "relative" }}>
+          <div style={{
+            background: "#fff", border: "2px solid #111", borderRadius: 14, padding: 14,
+            display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "6px 10px",
+            filter: revealed ? "none" : "blur(6px)",
+            userSelect: revealed ? "text" : "none",
+            transition: "filter 0.3s ease",
+          }}>
+            {phrase.split(" ").map((w, i) => (
+              <span key={i} style={{ fontSize: 13, fontWeight: 600 }}><b style={{ color: "#4a4436", fontWeight: 500 }}>{i + 1}.</b> {w}</span>
+            ))}
+          </div>
+          {!revealed && (
+            <button type="button" onClick={() => setRevealed(true)} style={{
+              position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
+              background: "rgba(255,255,255,0.3)", border: 0, borderRadius: 14, cursor: "pointer",
+              fontSize: 15, fontWeight: 800, color: "#111", gap: 6,
+            }}>
+              👁 Reveal words
+            </button>
+          )}
         </div>
+        {revealed && (
+          <button type="button" onClick={copyPhrase} style={{ ...btnSecondary, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+            {copied ? "✓ Copied to clipboard" : "📋 Copy all 24 words"}
+          </button>
+        )}
         {error && <div style={{ color: "#9a2d1d", fontSize: 13, fontWeight: 700 }}>{error}</div>}
-        <button style={btn} onClick={startQuiz}>I&apos;ve written them down</button>
+        <button style={btn} onClick={startQuiz} disabled={!revealed}>I&apos;ve saved them — continue</button>
+        <button style={btnSecondary} onClick={() => { setStep("passphrase"); setRevealed(false); setCopied(false); }}>← Back</button>
       </>}
 
       {step === "quiz" && <>
-        <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Confirm your phrase</h2>
+        <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Confirm your recovery words</h2>
         <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>Enter the requested words to prove you saved them.</p>
         {quizIdx.map((idx, i) => (
           <div key={idx} style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -112,7 +150,7 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
         ))}
         {error && <div style={{ color: "#9a2d1d", fontSize: 13, fontWeight: 700 }}>{error}</div>}
         <button style={btn} onClick={checkQuiz}>Verify</button>
-        <button style={{ ...btn, background: "transparent", border: "2px solid #9e9682", color: "#4a4436", fontSize: 13 }} onClick={() => { markWalletCreated(network); setStep("done"); const addr = (window as { __walletAddr?: string }).__walletAddr ?? ""; delete (window as { __walletAddr?: string }).__walletAddr; onDone(addr); }}>Skip for now (not recommended)</button>
+        <button style={btnSecondary} onClick={() => { setStep("show-phrase"); setError(""); }}>← Back to recovery words</button>
       </>}
 
       {step === "done" && <>
