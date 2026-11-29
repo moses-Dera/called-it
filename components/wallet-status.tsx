@@ -1,11 +1,12 @@
 "use client";
 import { useWalletSync, hasWallet, triggerSync } from "@/lib/wallet-sync";
-import { useNetwork } from "@/lib/cloud";
+import { useCloud, useNetwork } from "@/lib/cloud";
 import { zecOf } from "@/lib/in-app-wallet";
 
 export function WalletStatus() {
   const network = useNetwork();
-  const has = hasWallet(network);
+  const signedIn = !!useCloud().session;
+  const has = signedIn && hasWallet(network);
   // Read wallet state passively here; Vault owns background syncing.
   const ws = useWalletSync(network, has, false);
   if (!has) return null;

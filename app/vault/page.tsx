@@ -33,7 +33,7 @@ export default function Vault() {
   const [checks, setChecks] = useState<Record<string, string>>({});
   const signedIn = !!useCloud().session;
   const tips = useTipHistory();
-  const hasInApp = hasWallet(network);
+  const hasInApp = signedIn && hasWallet(network);
   const ws = useWalletSync(network, hasInApp, true);
   const [showSetup, setShowSetup] = useState(false);
   const [showSend, setShowSend] = useState(false), [showReceive, setShowReceive] = useState(false), [qrUrl, setQrUrl] = useState("");

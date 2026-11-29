@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
-import { addReward, getState, markRevealed, mergeCloud, subscribe, type Reward, type Seal } from "./store";
+import { addReward, getState, markRevealed, mergeCloud, saveProfile, subscribe, type Reward, type Seal } from "./store";
 import { FIXTURES, phaseOf, whenOf, type Fixture } from "./data";
 import type { Network } from "./zaddr";
 
@@ -72,7 +72,10 @@ export async function signInWithGoogle() {
   const { error } = (await sb()?.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back } })) ?? {};
   if (error) set({ status: "error", error: error.message });
 }
-export async function signOut() { await sb()?.auth.signOut(); }
+export async function signOut() {
+  saveProfile({ address: "", name: "" });
+  await sb()?.auth.signOut();
+}
 /** The signed-in user's access token, for server routes that check who is calling. */
 export async function accessToken() { return (await sb()?.auth.getSession())?.data.session?.access_token ?? null; }
 

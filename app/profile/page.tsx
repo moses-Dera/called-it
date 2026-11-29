@@ -18,7 +18,7 @@ export default function Profile() {
   const streak = stats?.streak ?? 0;
   const [name, setName] = useState<string | null>(null), [addr, setAddr] = useState<string | null>(null), [msg, setMsg] = useState("");
   const [showWalletSetup, setShowWalletSetup] = useState(false);
-  const hasInApp = hasWallet(network);
+  const hasInApp = !!user && hasWallet(network);
   const ws = useWalletSync(network, hasInApp, false);
   const nameV = name ?? s.profile.name, addrV = addr ?? s.profile.address;
 
