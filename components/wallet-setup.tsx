@@ -16,6 +16,7 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
   const [quizIdx, setQuizIdx] = useState<number[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
   const [revealed, setRevealed] = useState(false);
+  const [everRevealed, setEverRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
 
   async function create() {
@@ -43,6 +44,7 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
       await saveWalletBackup(network, enc.ciphertext, enc.iv, enc.salt, enc.kdf);
 
       setRevealed(false);
+      setEverRevealed(false);
       setCopied(false);
       setStep("show-phrase");
       // Store address for the done callback
@@ -120,7 +122,7 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
             ))}
           </div>
           {!revealed && (
-            <button type="button" onClick={() => setRevealed(true)} style={{
+            <button type="button" onClick={() => { setRevealed(true); setEverRevealed(true); }} style={{
               position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
               background: "rgba(255,255,255,0.3)", border: 0, borderRadius: 14, cursor: "pointer",
               fontSize: 15, fontWeight: 800, color: "#111", gap: 6,
@@ -130,13 +132,18 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
           )}
         </div>
         {revealed && (
-          <button type="button" onClick={copyPhrase} style={{ ...btnSecondary, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-            {copied ? "✓ Copied to clipboard" : "📋 Copy all 24 words"}
-          </button>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <button type="button" onClick={() => setRevealed(false)} style={{ ...btnSecondary, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+              🙈 Blur words
+            </button>
+            <button type="button" onClick={copyPhrase} style={{ ...btnSecondary, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+              {copied ? "✓ Copied" : "📋 Copy 24 words"}
+            </button>
+          </div>
         )}
         {error && <div style={{ color: "#9a2d1d", fontSize: 13, fontWeight: 700 }}>{error}</div>}
-        <button style={btn} onClick={startQuiz} disabled={!revealed}>I&apos;ve saved them — continue</button>
-        <button style={btnSecondary} onClick={() => { setStep("passphrase"); setRevealed(false); setCopied(false); }}>← Back</button>
+        <button style={btn} onClick={startQuiz} disabled={!everRevealed}>I&apos;ve saved them — continue</button>
+        <button style={btnSecondary} onClick={() => { setStep("passphrase"); setRevealed(false); setEverRevealed(false); setCopied(false); }}>← Back</button>
       </>}
 
       {step === "quiz" && <>

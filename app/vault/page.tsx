@@ -11,8 +11,8 @@ import { SponsorPrizes } from "@/components/sponsor-prizes";
 import { WalletStatus } from "@/components/wallet-status";
 import { WalletSetup } from "@/components/wallet-setup";
 import { explorerTx } from "@/lib/explorer";
-import { addressOf, createAccount, isPhrase, markWalletCreated, openWallet, sendZec, zatsOf } from "@/lib/in-app-wallet";
-import { encryptPhrase } from "@/lib/wallet-crypto";
+import { addressOf, createAccount, isPhrase, markWalletCreated, openWallet, savedPhrase, sendZec, zatsOf } from "@/lib/in-app-wallet";
+import { decryptPhrase, encryptPhrase } from "@/lib/wallet-crypto";
 import { unlockWalletPhrase } from "@/lib/wallet-unlock";
 import { getWalletBackup, requestWithdrawal, saveWalletBackup, useCloud, useFixtures, useTipHistory, useNetwork, verifyWalletBackup } from "@/lib/cloud";
 import { getWallet, hasWallet, triggerSync, useWalletSync, zecOf } from "@/lib/wallet-sync";
@@ -42,6 +42,9 @@ export default function Vault() {
   const [restoring, setRestoring] = useState(false), [restoreMsg, setRestoreMsg] = useState("");
   const [showSeedRestore, setShowSeedRestore] = useState(false);
   const [seedInput, setSeedInput] = useState(""), [seedPass, setSeedPass] = useState(""), [seedPass2, setSeedPass2] = useState("");
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryPass, setRecoveryPass] = useState("");
+  const [recoveryUnlocking, setRecoveryUnlocking] = useState(false);
   const [recoveryWords, setRecoveryWords] = useState<string[] | null>(null);
   const [recoveryMsg, setRecoveryMsg] = useState("");
   const [recoveryRevealed, setRecoveryRevealed] = useState(false);
@@ -87,14 +90,51 @@ export default function Vault() {
     }
   }
 
-  async function revealRecoveryWords() {
+  function closeRecoveryModal() {
+    setRecoveryOpen(false);
+    setRecoveryPass("");
+    setRecoveryWords(null);
     setRecoveryMsg("");
+    setRecoveryRevealed(false);
+    setRecoveryCopied(false);
+    setRecoveryUnlocking(false);
+  }
+
+  function openRecoveryModal() {
+    setRecoveryMsg("");
+    setRecoveryPass("");
+    setRecoveryRevealed(false);
+    setRecoveryCopied(false);
+    const plain = savedPhrase(network);
+    if (plain) {
+      setRecoveryWords(plain.trim().split(/\s+/));
+    } else {
+      setRecoveryWords(null);
+    }
+    setRecoveryOpen(true);
+  }
+
+  async function submitRecoveryUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    if (!recoveryPass) return setRecoveryMsg("Enter your wallet password.");
+    setRecoveryMsg("");
+    setRecoveryUnlocking(true);
     try {
-      const phrase = await unlockWalletPhrase(network, "view your 24 recovery words");
-      if (!phrase) return;
+      const backup = await getWalletBackup(network);
+      if (!backup) throw new Error(`No ${network} wallet backup found on your account.`);
+      if (backup.network && backup.network !== network) {
+        throw new Error(`Your saved wallet is on ${backup.network}, while the app is on ${network}.`);
+      }
+      const phrase = await decryptPhrase(
+        { ciphertext: backup.ciphertext, iv: backup.iv, salt: backup.salt, kdf: "argon2id" },
+        recoveryPass,
+      ).catch(() => { throw new Error("Wrong wallet password. This is the password you chose when you created the wallet."); });
+      setRecoveryPass("");
       setRecoveryWords(phrase.trim().split(/\s+/));
-    } catch (e) {
-      setRecoveryMsg((e as Error).message ?? "Could not unlock recovery words.");
+    } catch (err) {
+      setRecoveryMsg((err as Error).message ?? "Could not unlock recovery words.");
+    } finally {
+      setRecoveryUnlocking(false);
     }
   }
 
@@ -291,7 +331,7 @@ export default function Vault() {
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                 {!ws.missingAccount && (
-                  <button type="button" onClick={revealRecoveryWords} style={{ background: "none", border: 0, padding: 0, fontSize: 12, fontWeight: 800, textDecoration: "underline", color: "#4a4436", cursor: "pointer" }}>
+                  <button type="button" onClick={openRecoveryModal} style={{ background: "none", border: 0, padding: 0, fontSize: 12, fontWeight: 800, textDecoration: "underline", color: "#4a4436", cursor: "pointer" }}>
                     View 24 recovery words
                   </button>
                 )}
@@ -300,7 +340,6 @@ export default function Vault() {
                 )}
               </div>
             </div>
-            {recoveryMsg && <span style={{ fontSize: 12, fontWeight: 700, color: "#9a2d1d" }}>{recoveryMsg}</span>}
             {showSend && !ws.missingAccount && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "2px dashed #c9bfa6", paddingTop: 10 }}>
                 <span style={{ fontSize: 12, fontWeight: 800 }}>SEND TO ANY EXTERNAL SHIELDED WALLET</span>
@@ -473,48 +512,80 @@ export default function Vault() {
           </div>
         </div>
       )}
-      {recoveryWords && (
-        <div role="dialog" aria-modal="true" aria-label="24 recovery words" onClick={() => { setRecoveryWords(null); setRecoveryRevealed(false); setRecoveryCopied(false); }} className="guide" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(5,7,10,.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      {recoveryOpen && (
+        <div role="dialog" aria-modal="true" aria-label="24 recovery words" onClick={closeRecoveryModal} className="guide" style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(5,7,10,.78)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div className="sheet paper" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 460, borderRadius: 26, padding: "22px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <span className="display" style={{ fontSize: 22 }}>24 recovery words</span>
+              <span className="display" style={{ fontSize: 22 }}>{recoveryWords ? "24 recovery words" : "Unlock your wallet"}</span>
               <span className="chip" style={{ background: network === "testnet" ? "var(--amber)" : "var(--lime)", color: "#111", border: "2px solid #111" }}>{network.toUpperCase()}</span>
             </div>
-            <div style={{ background: "rgba(154,45,29,.1)", border: "2px solid #9a2d1d", borderRadius: 12, padding: "8px 12px", fontSize: 12, fontWeight: 700, color: "#9a2d1d", lineHeight: 1.45 }}>
-              Anyone with these 24 words controls your funds. Never screenshot, share, or paste them into another site. Write them on paper.
-            </div>
-            <div style={{ position: "relative" }}>
-              <div style={{
-                background: "#fff", border: "2px solid #111", borderRadius: 14, padding: 12,
-                display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "6px 10px",
-                filter: recoveryRevealed ? "none" : "blur(6px)",
-                userSelect: recoveryRevealed ? "text" : "none",
-                transition: "filter 0.3s ease",
-              }}>
-                {recoveryWords.map((w, i) => (
-                  <span key={i} className="mono" style={{ fontSize: 12, fontWeight: 700, color: "#111" }}>
-                    <b style={{ color: "#6b6455", fontWeight: 600 }}>{i + 1}.</b> {w}
-                  </span>
-                ))}
-              </div>
-              {!recoveryRevealed && (
-                <button type="button" onClick={() => setRecoveryRevealed(true)} style={{
-                  position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                  background: "rgba(255,255,255,0.3)", border: 0, borderRadius: 14, cursor: "pointer",
-                  fontSize: 15, fontWeight: 800, color: "#111", gap: 6,
-                }}>
-                  👁 Reveal words
+            {!recoveryWords ? (
+              <form onSubmit={submitRecoveryUnlock} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#4a4436" }}>
+                  Enter your wallet password to view your 24 recovery words.
+                </p>
+                <input
+                  type="password"
+                  autoFocus
+                  autoComplete="current-password"
+                  value={recoveryPass}
+                  onChange={(e) => setRecoveryPass(e.target.value)}
+                  placeholder="Wallet password"
+                  aria-label="Wallet password"
+                  style={{ height: 46, borderRadius: 12, border: "2px solid #111", background: "#fff", color: "#111", padding: "0 12px", fontSize: 15 }}
+                />
+                {recoveryMsg && <span style={{ fontSize: 12, fontWeight: 700, color: "#9a2d1d" }}>{recoveryMsg}</span>}
+                <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+                  <button type="button" onClick={closeRecoveryModal} className="btn btn-paper" style={{ width: "auto", padding: "0 18px" }}>Cancel</button>
+                  <button type="submit" disabled={recoveryUnlocking} className="btn" style={{ width: "auto", padding: "0 18px", border: 0, background: "#111", color: "var(--lime)" }}>
+                    {recoveryUnlocking ? "Unlocking…" : "Unlock"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div style={{ background: "rgba(154,45,29,.1)", border: "2px solid #9a2d1d", borderRadius: 12, padding: "8px 12px", fontSize: 12, fontWeight: 700, color: "#9a2d1d", lineHeight: 1.45 }}>
+                  Anyone with these 24 words controls your funds. Never screenshot, share, or paste them into another site. Write them on paper.
+                </div>
+                <div style={{ position: "relative" }}>
+                  <div style={{
+                    background: "#fff", border: "2px solid #111", borderRadius: 14, padding: 12,
+                    display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "6px 10px",
+                    filter: recoveryRevealed ? "none" : "blur(6px)",
+                    userSelect: recoveryRevealed ? "text" : "none",
+                    transition: "filter 0.3s ease",
+                  }}>
+                    {recoveryWords.map((w, i) => (
+                      <span key={i} className="mono" style={{ fontSize: 12, fontWeight: 700, color: "#111" }}>
+                        <b style={{ color: "#6b6455", fontWeight: 600 }}>{i + 1}.</b> {w}
+                      </span>
+                    ))}
+                  </div>
+                  {!recoveryRevealed && (
+                    <button type="button" onClick={() => setRecoveryRevealed(true)} style={{
+                      position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                      background: "rgba(255,255,255,0.3)", border: 0, borderRadius: 14, cursor: "pointer",
+                      fontSize: 15, fontWeight: 800, color: "#111", gap: 6,
+                    }}>
+                      👁 Reveal words
+                    </button>
+                  )}
+                </div>
+                {recoveryRevealed && (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <button type="button" onClick={() => setRecoveryRevealed(false)} className="btn" style={{ background: "transparent", border: "2px solid #9e9682", color: "#4a4436", fontSize: 13 }}>
+                      🙈 Blur words
+                    </button>
+                    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(recoveryWords.join(" ")); setRecoveryCopied(true); setTimeout(() => setRecoveryCopied(false), 2500); } catch {} }} className="btn" style={{ background: "transparent", border: "2px solid #9e9682", color: "#4a4436", fontSize: 13 }}>
+                      {recoveryCopied ? "✓ Copied" : "📋 Copy 24 words"}
+                    </button>
+                  </div>
+                )}
+                <button type="button" onClick={closeRecoveryModal} className="btn" style={{ background: "#111", color: "var(--lime)", border: 0 }}>
+                  Done
                 </button>
-              )}
-            </div>
-            {recoveryRevealed && (
-              <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(recoveryWords.join(" ")); setRecoveryCopied(true); setTimeout(() => setRecoveryCopied(false), 2500); } catch {} }} className="btn" style={{ background: "transparent", border: "2px solid #9e9682", color: "#4a4436", fontSize: 13 }}>
-                {recoveryCopied ? "✓ Copied to clipboard" : "📋 Copy all 24 words"}
-              </button>
+              </>
             )}
-            <button type="button" onClick={() => { setRecoveryWords(null); setRecoveryRevealed(false); setRecoveryCopied(false); }} className="btn" style={{ background: "#111", color: "var(--lime)", border: 0 }}>
-              Done
-            </button>
           </div>
         </div>
       )}
