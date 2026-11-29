@@ -98,6 +98,11 @@ export default function Profile() {
                 <span className="display" style={{ fontSize: 36 }}>{ws.balance ? zecOf(ws.balance.spendable) : "…"}</span>
                 <b style={{ fontSize: 14, color: "#111" }}>{network === "testnet" ? "TAZ" : "ZEC"}</b>
               </div>
+              {ws.balance && ws.balance.total > ws.balance.spendable && (
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#5b6b12" }}>
+                  +{zecOf(ws.balance.total - ws.balance.spendable)} {network === "testnet" ? "TAZ" : "ZEC"} confirming
+                </div>
+              )}
               {ws.missingAccount ? (
                 <div style={{ fontSize: 13, color: "#4a4436", lineHeight: 1.4 }}>This browser doesn&apos;t have your wallet keys stored locally yet.</div>
               ) : ws.address ? (

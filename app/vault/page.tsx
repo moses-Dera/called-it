@@ -272,6 +272,11 @@ export default function Vault() {
               <span className="display" style={{ fontSize: 42 }}>{ws.balance ? zecOf(ws.balance.spendable) : "…"}</span>
               <b style={{ fontSize: 16 }}>{network === "testnet" ? "TAZ" : "ZEC"}</b>
             </div>
+            {ws.balance && ws.balance.total > ws.balance.spendable && (
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#5b6b12" }}>
+                +{zecOf(ws.balance.total - ws.balance.spendable)} {network === "testnet" ? "TAZ" : "ZEC"} incoming · confirming (needs 3 blocks)
+              </div>
+            )}
             {!ws.missingAccount && ws.address && (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <button type="button" className="btn" onClick={() => {

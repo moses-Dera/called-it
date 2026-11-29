@@ -11,7 +11,11 @@ export function WalletStatus() {
   const ws = useWalletSync(network, has, false);
   if (!has) return null;
   const unit = network === "testnet" ? "TAZ" : "ZEC";
-  const bal = ws.balance ? `${zecOf(ws.balance.spendable)} ${unit}` : null;
+  const bal = ws.balance
+    ? ws.balance.total > ws.balance.spendable && ws.balance.spendable === BigInt(0)
+      ? `${zecOf(ws.balance.total)} ${unit} (confirming)`
+      : `${zecOf(ws.balance.spendable)} ${unit}`
+    : null;
   const dot = ws.status === "syncing" || ws.status === "opening" || ws.missingAccount || ws.status === "error" ? "var(--amber)" : "var(--lime)";
   const label = ws.missingAccount ? "Wallet not on device"
     : ws.status === "opening" ? "Opening wallet…"
