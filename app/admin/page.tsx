@@ -236,21 +236,23 @@ function OverviewTab({ ov, txs, go }: { ov: Overview | null; txs: Txs | null; go
       <section className="paper" style={{ ...card, boxShadow: "6px 6px 0 var(--lime)" }}>
         <span className="eyebrow" style={{ color: "#5b6b12" }}>To do</span>
         {manualAwaiting.length === 0 && autoAwaiting.length === 0 && !(ov?.withdrawals.some((w) => w.status === "requested")) && <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "#4a4436" }}>Nothing waiting on you.</p>}
-        {manualAwaiting.map((f) => (
-          <button key={f.id} onClick={() => go("Fixtures")} style={{ ...btn("#fff"), display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left" }}>
-            <span>Enter custom result: {f.home} vs {f.away}</span><span>→</span>
-          </button>
-        ))}
-        {autoAwaiting.length > 0 && (
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "10px 12px", borderRadius: 14, border: "2px solid #111", background: "#f7f3ea" }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: "#111" }}>{autoAwaiting.length} real match{autoAwaiting.length === 1 ? "" : "es"} awaiting auto-score</span>
-            <button type="button" disabled={syncingLive} onClick={syncScoresNow} style={{ ...btn("var(--lime)"), minHeight: 34, fontSize: 12 }}>
-              {syncingLive ? "Syncing…" : "Sync scores now"}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 260, overflowY: "auto", paddingRight: 2 }}>
+          {manualAwaiting.map((f) => (
+            <button key={f.id} onClick={() => go("Fixtures")} style={{ ...btn("#fff"), display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left", flexShrink: 0 }}>
+              <span>Enter custom result: {f.home} vs {f.away}</span><span>→</span>
             </button>
-          </div>
-        )}
-        {liveMsg && <div style={{ fontSize: 12, fontWeight: 700, color: "#4a4436" }}>{liveMsg}</div>}
-        {ov?.withdrawals.some((w) => w.status === "requested") && <button onClick={() => go("Payouts")} style={{ ...btn("#fff"), display: "flex", justifyContent: "space-between" }}><span>Payout requests waiting</span><span>→</span></button>}
+          ))}
+          {autoAwaiting.length > 0 && (
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "10px 12px", borderRadius: 14, border: "2px solid #111", background: "#f7f3ea", flexShrink: 0 }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#111" }}>{autoAwaiting.length} real match{autoAwaiting.length === 1 ? "" : "es"} awaiting auto-score</span>
+              <button type="button" disabled={syncingLive} onClick={syncScoresNow} style={{ ...btn("var(--lime)"), minHeight: 34, fontSize: 12 }}>
+                {syncingLive ? "Syncing…" : "Sync scores now"}
+              </button>
+            </div>
+          )}
+          {liveMsg && <div style={{ fontSize: 12, fontWeight: 700, color: "#4a4436" }}>{liveMsg}</div>}
+          {ov?.withdrawals.some((w) => w.status === "requested") && <button onClick={() => go("Payouts")} style={{ ...btn("#fff"), display: "flex", justifyContent: "space-between", flexShrink: 0 }}><span>Payout requests waiting</span><span>→</span></button>}
+        </div>
         <div style={{ borderTop: "2px dashed #c9bfa6", paddingTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button style={btn("var(--lime)")} onClick={() => go("Fixtures")}>Import fixtures</button>
           <button style={btn("var(--paper)")} onClick={() => go("Contests")}>Manage contests</button>
@@ -807,7 +809,7 @@ function TransactionsTab({ txs }: { txs: Txs | null }) {
           <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Timestamp batches</h2>
           <span style={{ fontSize: 12, fontWeight: 700, color: "#4a4436" }}>{txs?.anchors.length ?? "…"} transactions · click an id to copy</span>
         </div>
-        <div style={{ overflowX: "auto" }}>
+        <div style={{ overflowX: "auto", maxHeight: 380, overflowY: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14, color: "#111" }}>
             <thead><tr style={{ textAlign: "left", fontSize: 12, color: "#4a4436" }}><th style={{ padding: 8 }}>Transaction</th><th style={{ padding: 8 }}>Block</th><th style={{ padding: 8 }}>Seals</th><th style={{ padding: 8 }}>Players</th><th style={{ padding: 8 }}>Batch root</th><th style={{ padding: 8 }}>Last seal</th></tr></thead>
             <tbody>
@@ -825,11 +827,13 @@ function TransactionsTab({ txs }: { txs: Txs | null }) {
       </section>
       <section className="paper" style={card}>
         <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Prize payouts</h2>
-        {txs?.payouts.map((p, i) => (
-          <div key={(p.txid ?? "") + i} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderBottom: "2px dashed #d8cfb8", paddingBottom: 8, fontSize: 14 }}>
-            <b>{p.name}</b><span>{Number(p.amount).toFixed(4)} ZEC → <span className="mono">{short(p.address)}</span></span><Tx id={p.txid} /><span style={{ color: "#4a4436" }}>{time(p.created_at)}</span>
-          </div>
-        ))}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 380, overflowY: "auto", paddingRight: 4 }}>
+          {txs?.payouts.map((p, i) => (
+            <div key={(p.txid ?? "") + i} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderBottom: "2px dashed #d8cfb8", paddingBottom: 8, fontSize: 14 }}>
+              <b>{p.name}</b><span>{Number(p.amount).toFixed(4)} ZEC → <span className="mono">{short(p.address)}</span></span><Tx id={p.txid} /><span style={{ color: "#4a4436" }}>{time(p.created_at)}</span>
+            </div>
+          ))}
+        </div>
         {txs && txs.payouts.length === 0 && <p style={{ margin: 0, fontSize: 14, color: "#4a4436" }}>No payouts sent yet.</p>}
       </section>
     </div>

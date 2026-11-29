@@ -352,6 +352,7 @@ export function PayoutsTab({ withdrawals, act, onReload }: { withdrawals: Withdr
 
       <h3 className="display" style={{ margin: 0, fontSize: 18 }}>Pending requests ({withdrawals.filter((w) => w.status === "requested").length})</h3>
       {withdrawals.length === 0 && <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>No requests yet.</p>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 460, overflowY: "auto", paddingRight: 4 }}>
       {withdrawals.map((w) => (
         <div key={w.id} className="paper" style={{ ...card, borderRadius: 20, borderWidth: 2, flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
           <div style={{ flex: 1, minWidth: 220 }}>
@@ -376,6 +377,7 @@ export function PayoutsTab({ withdrawals, act, onReload }: { withdrawals: Withdr
           )}
         </div>
       ))}
+      </div>
     </section>
   );
 }

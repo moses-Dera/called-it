@@ -369,12 +369,14 @@ export default function Vault() {
         {tips && tips.length > 0 && (
           <section className="vault-tips" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Tips</h2>
-            {tips.slice(0, 10).map((t) => (
-              <div key={t.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, borderBottom: "1px solid var(--line)", paddingBottom: 6 }}>
-                <span style={{ fontWeight: 600 }}>{t.direction === "sent" ? `To ${t.other_name}` : `From ${t.other_name}`}{t.message ? ` — "${t.message}"` : ""}</span>
-                <b style={{ color: t.direction === "sent" ? "var(--amber)" : "var(--lime)", whiteSpace: "nowrap" }}>{t.direction === "sent" ? "−" : "+"}{Number(t.amount).toFixed(4)}</b>
-              </div>
-            ))}
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 220, overflowY: "auto", paddingRight: 4 }}>
+              {tips.slice(0, 10).map((t) => (
+                <div key={t.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, borderBottom: "1px solid var(--line)", paddingBottom: 6 }}>
+                  <span style={{ fontWeight: 600 }}>{t.direction === "sent" ? `To ${t.other_name}` : `From ${t.other_name}`}{t.message ? ` — "${t.message}"` : ""}</span>
+                  <b style={{ color: t.direction === "sent" ? "var(--amber)" : "var(--lime)", whiteSpace: "nowrap" }}>{t.direction === "sent" ? "−" : "+"}{Number(t.amount).toFixed(4)}</b>
+                </div>
+              ))}
+            </div>
           </section>
         )}
       </div>
