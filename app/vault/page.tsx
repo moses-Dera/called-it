@@ -330,20 +330,21 @@ export default function Vault() {
             )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: "#4a4436" }}>
-                {ws.status === "error" ? "Sync paused · local wallet still works"
-                  : ws.status === "syncing" ? "Syncing latest blocks…"
-                  : ws.height ? `Synced to block ${ws.height.toLocaleString()}` : "Ready"}
+                {ws.status === "syncing" ? "Updating balance…"
+                  : ws.status === "error" ? (
+                    <>
+                      Connection paused ·{" "}
+                      <button type="button" onClick={() => triggerSync(network)} style={{ background: "none", border: 0, padding: 0, fontSize: 12, fontWeight: 800, textDecoration: "underline", color: "#111", cursor: "pointer" }}>
+                        Retry
+                      </button>
+                    </>
+                  ) : null}
               </span>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                {!ws.missingAccount && (
-                  <button type="button" onClick={openRecoveryModal} style={{ background: "none", border: 0, padding: 0, fontSize: 12, fontWeight: 800, textDecoration: "underline", color: "#4a4436", cursor: "pointer" }}>
-                    View 24 recovery words
-                  </button>
-                )}
-                {(ws.status === "error" || ws.status === "ready") && (
-                  <button type="button" onClick={() => triggerSync(network)} style={{ background: "none", border: 0, padding: 0, fontSize: 12, fontWeight: 800, textDecoration: "underline", color: "#111", cursor: "pointer" }}>Sync now</button>
-                )}
-              </div>
+              {!ws.missingAccount && (
+                <button type="button" onClick={openRecoveryModal} style={{ background: "none", border: 0, padding: 0, fontSize: 12, fontWeight: 800, textDecoration: "underline", color: "#4a4436", cursor: "pointer" }}>
+                  View 24 recovery words
+                </button>
+              )}
             </div>
             {showSend && !ws.missingAccount && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "2px dashed #c9bfa6", paddingTop: 10 }}>

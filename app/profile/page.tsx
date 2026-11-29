@@ -114,7 +114,6 @@ export default function Profile() {
               ) : (
                 <div style={{ fontSize: 12, color: "#4a4436" }}>{ws.status === "error" ? (ws.error || "Could not open wallet.") : "Opening local wallet…"}</div>
               )}
-              {ws.height && <span style={{ fontSize: 11, fontWeight: 700, color: "#4a4436" }}>Synced to block {ws.height.toLocaleString()}</span>}
               <Link href="/vault" className="btn" style={{ background: "#111", color: "var(--lime)", border: 0, textAlign: "center", fontSize: 14 }}>Send, receive and proofs</Link>
             </section>
           )}

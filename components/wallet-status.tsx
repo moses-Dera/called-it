@@ -19,8 +19,8 @@ export function WalletStatus() {
   const dot = ws.status === "syncing" || ws.status === "opening" || ws.missingAccount || ws.status === "error" ? "var(--amber)" : "var(--lime)";
   const label = ws.missingAccount ? "Wallet not on device"
     : ws.status === "opening" ? "Opening wallet…"
-    : ws.status === "syncing" ? (bal ? `${bal} · Syncing` : "Syncing…")
-    : ws.status === "error" ? (bal ? `${bal} · Tap to sync` : "Offline · Tap to sync")
+    : ws.status === "syncing" ? (bal ? `${bal} · Updating` : "Updating…")
+    : ws.status === "error" ? (bal ? `${bal} · Retry` : "Offline · Retry")
     : bal ?? "Wallet ready";
 
   if (ws.status === "error" || ws.missingAccount) {

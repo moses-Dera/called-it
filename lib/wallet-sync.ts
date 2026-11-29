@@ -17,9 +17,10 @@ type WalletState = {
   missingAccount: boolean;
 };
 
-// Sync at most every 5 minutes in the background on Vault; WASM catch-up is single-threaded and CPU-heavy.
-const SYNC_INTERVAL = 300_000;
-const MOUNT_DELAY_MS = 1_200;
+// Sync every 60s in the background on Vault (and every 30s while an incoming tx is confirming).
+const SYNC_INTERVAL = 60_000;
+const CONFIRMING_INTERVAL = 30_000;
+const MOUNT_DELAY_MS = 400;
 const RETRY_DELAYS = [15_000, 30_000, 60_000];
 const initial: WalletState = { status: "idle", address: null, balance: null, accountId: null, height: null, error: null, lastSync: null, missingAccount: false };
 
@@ -103,6 +104,9 @@ async function doSync(network: Network) {
     const freshBal = await balanceOf(wallet, acct.id);
     failCount = 0;
     set({ status: "ready", address: freshAddr, balance: freshBal, height: h, error: null, lastSync: Date.now(), missingAccount: false });
+    if (freshBal && freshBal.total > freshBal.spendable && autoSyncHolders > 0) {
+      retryTimer = setTimeout(() => { retryTimer = null; doSync(network); }, CONFIRMING_INTERVAL);
+    }
 
     try {
       const prizes = await cloudRpc<SponsorPrize[]>("my_sponsor_prizes");
