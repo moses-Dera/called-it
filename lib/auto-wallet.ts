@@ -34,34 +34,44 @@ async function fetchNetwork(): Promise<Network> {
  * The user can later "secure" it by setting their own password in Profile.
  */
 export async function autoProvisionWallet(networkOverride?: Network) {
-  const network = networkOverride ?? await fetchNetwork();
+  try {
+    const network = networkOverride ?? await fetchNetwork();
 
-  const { walletExists } = await import("./in-app-wallet");
-  if (walletExists(network)) return;
+    const { walletExists } = await import("./in-app-wallet");
+    if (walletExists(network)) return;
 
-  const { getWalletBackup } = await import("./cloud");
-  const existing = await getWalletBackup(network).catch(() => null);
-  if (existing) return;
+    const { getWalletBackup } = await import("./cloud");
+    const existing = await getWalletBackup(network).catch(() => null);
+    if (existing) return;
 
-  const { newPhrase, openWallet, createAccount, addressOf, markWalletCreated } = await import("./in-app-wallet");
-  const { encryptPhrase } = await import("./wallet-crypto");
-  const { saveWalletBackup } = await import("./cloud");
-  const { saveProfile, getState } = await import("./store");
+    // Wait a moment for wallet-sync to finish if it's running
+    await new Promise((r) => setTimeout(r, 2000));
 
-  const deviceKey = generateDeviceKey();
-  const phrase = newPhrase();
+    const { getWallet } = await import("./wallet-sync");
+    const { newPhrase, openWallet, createAccount, addressOf, markWalletCreated } = await import("./in-app-wallet");
+    const { encryptPhrase } = await import("./wallet-crypto");
+    const { saveWalletBackup } = await import("./cloud");
+    const { saveProfile, getState } = await import("./store");
 
-  const wallet = await openWallet(network);
-  const acct = await createAccount(wallet, network, phrase, false);
-  const addr = await addressOf(wallet, acct.id);
+    const deviceKey = generateDeviceKey();
+    const phrase = newPhrase();
 
-  const enc = await encryptPhrase(phrase, deviceKey);
-  await saveWalletBackup(network, enc.ciphertext, enc.iv, enc.salt, enc.kdf);
+    // Reuse the existing wallet instance if wallet-sync already opened one
+    const wallet = getWallet() ?? await openWallet(network);
+    const acct = await createAccount(wallet, network, phrase, false);
+    const addr = await addressOf(wallet, acct.id);
 
-  try { localStorage.setItem(DEVICE_KEY(network), deviceKey); } catch {}
-  markWalletCreated(network);
+    const enc = await encryptPhrase(phrase, deviceKey);
+    await saveWalletBackup(network, enc.ciphertext, enc.iv, enc.salt, enc.kdf);
 
-  if (!getState().profile.address) {
-    saveProfile({ address: addr });
+    try { localStorage.setItem(DEVICE_KEY(network), deviceKey); } catch {}
+    markWalletCreated(network);
+
+    if (!getState().profile.address) {
+      saveProfile({ address: addr });
+    }
+  } catch (e) {
+    // Storage lock or other errors — silently fail, user can set up manually
+    console.info("[auto-wallet] skipped:", (e as Error).message);
   }
 }

@@ -57,7 +57,11 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
       setCopied(false);
       setStep("show-phrase");
       (window as { __walletAddr?: string }).__walletAddr = addr;
-    } catch (e) { setError((e as Error).message); setStep("passphrase"); }
+    } catch (e) {
+      const msg = (e as Error).message;
+      setError(msg.includes("already in use") ? "Wallet is open in another tab. Close it first, then try again." : msg);
+      setStep("passphrase");
+    }
     setBusy(false);
   }
 
@@ -81,7 +85,11 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
       onDone(addr);
     } catch (e) {
       const msg = (e as Error).message;
-      setError(msg.includes("decrypt") || msg.includes("tag") ? "Wrong password. This is the password you chose when you first created this wallet." : msg);
+      setError(
+        msg.includes("decrypt") || msg.includes("tag") ? "Wrong password. This is the password you chose when you first created this wallet."
+        : msg.includes("already in use") ? "Wallet is open in another tab. Close it first, then try again."
+        : msg,
+      );
       setStep("restore");
     }
     setBusy(false);

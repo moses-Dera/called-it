@@ -107,7 +107,14 @@ async function ensureLocal(network: Network) {
 async function loadCached(network: Network) {
   if (syncing) return;
   try { await ensureLocal(network); }
-  catch (e) { set({ status: "error", error: (e as Error).message ?? String(e) }); }
+  catch (e) {
+    const msg = (e as Error).message ?? String(e);
+    if (msg.includes("already in use")) {
+      set({ status: "error", error: "Wallet open in another tab" });
+    } else {
+      set({ status: "error", error: msg });
+    }
+  }
 }
 
 async function doSync(network: Network) {
@@ -144,7 +151,9 @@ async function doSync(network: Network) {
     } catch {}
   } catch (e) {
     failCount += 1;
-    set({ status: "error", error: (e as Error).message ?? String(e) });
+    const msg = (e as Error).message ?? String(e);
+    set({ status: "error", error: msg.includes("already in use") ? "Wallet open in another tab" : msg });
+    if (msg.includes("already in use")) return; // don't retry — close the other tab first
     if (failCount <= RETRY_DELAYS.length && (typeof navigator === "undefined" || navigator.onLine)) {
       retryTimer = setTimeout(() => { retryTimer = null; doSync(network); }, RETRY_DELAYS[failCount - 1]);
     }
