@@ -103,6 +103,15 @@ export default function Rooms() {
                 </div>
               </section>
 
+              <Link href="/derby/new" style={{ display: "flex", alignItems: "center", gap: 12, background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 20, padding: "12px 16px", color: "var(--text)" }}>
+                <span style={{ fontSize: 24 }}>⚽</span>
+                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                  <b style={{ fontSize: 14 }}>Prediction Derby</b>
+                  <span style={{ fontSize: 12, color: "var(--muted)" }}>Predict real matches with friends. Create a derby on the Contests page.</span>
+                </span>
+                <span style={{ fontSize: 13, fontWeight: 800, color: "var(--lime)" }}>Create →</span>
+              </Link>
+
               <section style={{ background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 20, padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
                 <span className="eyebrow" style={{ color: "var(--lime)" }}>How it works</span>
                 <div style={{ fontSize: 13, color: "#c9d3de", lineHeight: 1.55 }}>1. Pick a game above and invite players or share the 6-letter code.</div>
