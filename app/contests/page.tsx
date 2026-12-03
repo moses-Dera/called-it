@@ -24,7 +24,10 @@ export default function ContestsPage() {
             <h1 className="display page-h1" style={{ margin: 0, fontSize: 34 }}>Contests</h1>
             <span className="chip" style={{ background: "var(--amber)", transform: "rotate(2deg)" }}>FREE TO PLAY</span>
           </div>
-          <Link href="/sponsor" className="btn" style={{ width: "auto", minHeight: 40, padding: "0 16px", background: "var(--lime)", color: "#111", border: "2px solid #111", fontSize: 13 }}>Run a contest</Link>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Link href="/derby/new" className="btn" style={{ width: "auto", minHeight: 40, padding: "0 16px", background: "var(--lime)", color: "#111", border: "2px solid #111", fontSize: 13 }}>Create a derby</Link>
+            <Link href="/sponsor" className="btn" style={{ width: "auto", minHeight: 40, padding: "0 16px", background: "var(--panel)", color: "var(--text)", border: "2px solid var(--line)", fontSize: 13 }}>Sponsor a contest</Link>
+          </div>
         </div>
         <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--muted)", lineHeight: 1.5 }}>
           Join a contest. Your sealed calls count toward its leaderboard. Win prizes.
@@ -76,13 +79,13 @@ export default function ContestsPage() {
         </div>
       )}
 
-      <Link href="/sponsor" style={{ display: "flex", alignItems: "center", gap: 14, background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 20, padding: "14px 16px", color: "var(--text)", marginBottom: 16 }}>
+      <Link href="/derby/new" style={{ display: "flex", alignItems: "center", gap: 14, background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 20, padding: "14px 16px", color: "var(--text)", marginBottom: 16 }}>
         <Img n="cover_closest" size={48} style={{ borderRadius: 14, border: "2px solid #111", flexShrink: 0 }} />
         <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-          <b className="display" style={{ fontSize: 18 }}>Run your own contest</b>
-          <span style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.4 }}>Put up a ZEC prize for your fans or community. Set it up yourself in a few minutes.</span>
+          <b className="display" style={{ fontSize: 18 }}>Challenge your friends</b>
+          <span style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.4 }}>Create a prediction derby — pick matches, invite friends, see who calls it best.</span>
         </span>
-        <span className="btn" style={{ width: "auto", minHeight: 40, padding: "0 16px", background: "var(--lime)", color: "#111", flexShrink: 0 }}>Start</span>
+        <span className="btn" style={{ width: "auto", minHeight: 40, padding: "0 16px", background: "var(--lime)", color: "#111", flexShrink: 0 }}>Create</span>
       </Link>
       <BottomNav active="/contests" />
     </main>
