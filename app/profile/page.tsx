@@ -103,13 +103,16 @@ export default function Profile() {
                 <WalletStatus />
               </div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                <span className="display" style={{ fontSize: 36 }}>{ws.balance ? zecOf(ws.balance.spendable) : "…"}</span>
+                <span className="display" style={{ fontSize: 36 }}>{ws.balance ? zecOf(ws.balance.spendable) : ws.status === "error" ? "—" : "…"}</span>
                 <b style={{ fontSize: 14, color: "#111" }}>{network === "testnet" ? "TAZ" : "ZEC"}</b>
               </div>
               {ws.balance && ws.balance.total > ws.balance.spendable && (
                 <div style={{ fontSize: 12, fontWeight: 700, color: "#5b6b12" }}>
                   +{zecOf(ws.balance.total - ws.balance.spendable)} {network === "testnet" ? "TAZ" : "ZEC"} confirming
                 </div>
+              )}
+              {!ws.balance && ws.status === "error" && ws.error && (
+                <div style={{ fontSize: 12, fontWeight: 700, color: "var(--red, #FF6252)" }}>{ws.error}</div>
               )}
               {ws.missingAccount ? (
                 <div style={{ fontSize: 13, color: "#4a4436", lineHeight: 1.4 }}>This browser doesn&apos;t have your wallet keys stored locally yet.</div>
