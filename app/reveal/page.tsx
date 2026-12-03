@@ -13,8 +13,12 @@ function score(move: string) {
   const [h, a] = move.split("|")[0].split("-").map(Number);
   const exact = h === FINAL.home && a === FINAL.away;
   const result = Math.sign(h - a) === Math.sign(FINAL.home - FINAL.away);
-  const lines = [{ label: "Correct result", v: result ? 10 : 0 }, { label: "Exact score", v: exact ? 25 : 0 }, { label: "Bold call", v: exact ? 15 : 0 }];
-  const base = lines.reduce((s, l) => s + l.v, 0);
+  const goalsOff = Math.abs(h - FINAL.home) + Math.abs(a - FINAL.away);
+  const goalDiffMatch = (h - a) === (FINAL.home - FINAL.away);
+  const oneTeamCorrect = h === FINAL.home || a === FINAL.away;
+  const base = exact ? 50 : result && goalsOff === 1 ? 25 : result && goalsOff === 2 ? 15 : result ? 10 : goalDiffMatch ? 8 : oneTeamCorrect ? 3 : 0;
+  const tier = exact ? "Exact score" : result && goalsOff <= 2 ? `Right result (${goalsOff} goal${goalsOff > 1 ? "s" : ""} off)` : result ? "Correct result" : goalDiffMatch ? "Goal difference" : oneTeamCorrect ? "One team correct" : "Wrong";
+  const lines = [{ label: tier, v: base }];
   return { exact, result, lines, total: base * 2, h, a };
 }
 const COLS = ["#C6F432", "#FFB547", "#5AB8FF", "#FF8FB1", "#B9A5FF", "#FFD84D"];

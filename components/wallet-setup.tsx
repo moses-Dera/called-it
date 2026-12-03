@@ -1,15 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { newPhrase, openWallet, createAccount, addressOf, markWalletCreated } from "@/lib/in-app-wallet";
-import { encryptPhrase, quizIndices } from "@/lib/wallet-crypto";
+import { encryptPhrase, decryptPhrase, quizIndices } from "@/lib/wallet-crypto";
 import { getWalletBackup, saveWalletBackup, verifyWalletBackup } from "@/lib/cloud";
 import { askConfirm } from "@/components/dialog";
 import type { Network } from "@/lib/zaddr";
 
-type Step = "passphrase" | "creating" | "show-phrase" | "quiz" | "done";
+type Step = "choose" | "passphrase" | "creating" | "show-phrase" | "quiz" | "done" | "restore" | "restoring";
 
 export function WalletSetup({ network, onDone }: { network: Network; onDone: (address: string) => void }) {
-  const [step, setStep] = useState<Step>("passphrase");
+  const [step, setStep] = useState<Step>("choose");
   const [pass, setPass] = useState(""), [pass2, setPass2] = useState("");
   const [phrase, setPhrase] = useState("");
   const [error, setError] = useState("");
@@ -18,10 +18,19 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
   const [revealed, setRevealed] = useState(false);
   const [everRevealed, setEverRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [hasBackup, setHasBackup] = useState<boolean | null>(null);
+  const [restorePass, setRestorePass] = useState("");
+
+  useEffect(() => {
+    getWalletBackup(network).then((b) => setHasBackup(!!b)).catch(() => setHasBackup(false));
+  }, [network]);
 
   async function create() {
+    if (busy) return;
     if (pass.length < 8) return setError("At least 8 characters.");
     if (pass !== pass2) return setError("Passwords don't match.");
+    setBusy(true);
     const existing = await getWalletBackup(network).catch(() => null);
     if (existing) {
       const ok = await askConfirm({
@@ -30,7 +39,7 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
         confirmLabel: "Create & replace",
         danger: true,
       });
-      if (!ok) return;
+      if (!ok) { setBusy(false); return; }
     }
     setError(""); setStep("creating");
     try {
@@ -47,9 +56,35 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
       setEverRevealed(false);
       setCopied(false);
       setStep("show-phrase");
-      // Store address for the done callback
       (window as { __walletAddr?: string }).__walletAddr = addr;
     } catch (e) { setError((e as Error).message); setStep("passphrase"); }
+    setBusy(false);
+  }
+
+  async function restore() {
+    if (busy) return;
+    if (!restorePass) return setError("Enter your wallet password.");
+    setBusy(true); setError("");
+    try {
+      const backup = await getWalletBackup(network);
+      if (!backup) throw new Error("No backup found on your account.");
+      const phrase = await decryptPhrase(
+        { ciphertext: backup.ciphertext, iv: backup.iv, salt: backup.salt, kdf: "argon2id" },
+        restorePass,
+      );
+      setStep("restoring");
+      const wallet = await openWallet(network);
+      const acct = await createAccount(wallet, network, phrase, false);
+      const addr = await addressOf(wallet, acct.id);
+      markWalletCreated(network);
+      setStep("done");
+      onDone(addr);
+    } catch (e) {
+      const msg = (e as Error).message;
+      setError(msg.includes("decrypt") || msg.includes("tag") ? "Wrong password. This is the password you chose when you first created this wallet." : msg);
+      setStep("restore");
+    }
+    setBusy(false);
   }
 
   function startQuiz() {
@@ -92,13 +127,42 @@ export function WalletSetup({ network, onDone }: { network: Network; onDone: (ad
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 440 }}>
+      {step === "choose" && <>
+        <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Your wallet</h2>
+        {hasBackup === null ? (
+          <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>Checking for an existing wallet backup…</p>
+        ) : hasBackup ? (<>
+          <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>You have a wallet backed up on this account. Enter your wallet password to restore it on this device.</p>
+          <button style={btn} onClick={() => { setError(""); setStep("restore"); }}>Restore my wallet</button>
+          <button style={btnSecondary} onClick={() => { setError(""); setStep("passphrase"); }}>Create a new wallet instead</button>
+        </>) : (<>
+          <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>Set up a shielded wallet. Contest prizes arrive here automatically.</p>
+          <button style={btn} onClick={() => { setError(""); setStep("passphrase"); }}>Create wallet</button>
+        </>)}
+      </>}
+
+      {step === "restore" && <>
+        <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Restore your wallet</h2>
+        <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>Enter the password you chose when you first created this wallet.</p>
+        <input style={inp} type="password" placeholder="Wallet password" value={restorePass} onChange={(e) => setRestorePass(e.target.value)} autoComplete="current-password" />
+        {error && <div style={{ color: "#9a2d1d", fontSize: 13, fontWeight: 700 }}>{error}</div>}
+        <button style={btn} onClick={restore} disabled={busy}>{busy ? "Restoring…" : "Restore wallet"}</button>
+        <button style={btnSecondary} onClick={() => { setError(""); setStep("choose"); }}>← Back</button>
+      </>}
+
+      {step === "restoring" && <>
+        <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Restoring your wallet…</h2>
+        <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>Syncing with the network. This takes a moment.</p>
+      </>}
+
       {step === "passphrase" && <>
         <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Set up your wallet</h2>
         <p style={{ margin: 0, fontSize: 13, color: "#4a4436" }}>Choose a strong password. You&apos;ll need it to unlock your wallet and view your recovery words.</p>
         <input style={inp} type="password" placeholder="Password (8+ characters)" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
         <input style={inp} type="password" placeholder="Confirm password" value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" />
         {error && <div style={{ color: "#9a2d1d", fontSize: 13, fontWeight: 700 }}>{error}</div>}
-        <button style={btn} onClick={create}>Create wallet</button>
+        <button style={btn} onClick={create} disabled={busy}>{busy ? "Creating…" : "Create wallet"}</button>
+        {hasBackup && <button style={btnSecondary} onClick={() => { setError(""); setStep("choose"); }}>← Back</button>}
       </>}
 
       {step === "creating" && <>

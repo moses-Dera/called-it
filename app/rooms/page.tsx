@@ -210,7 +210,7 @@ function NewRoom({ game, setGame, onError, onCreated }: { game: Game; setGame: (
       ) : (
         <div style={{ fontSize: 12, fontWeight: 700, color: "#4a4436" }}>{GAME_INFO[game].name} is locked at 2 players (1v1).</div>
       )}
-      <span style={{ fontSize: 12, fontWeight: 600, color: "#4a4436" }}>Whoever doesn’t act before the timer runs out loses that round, so a game never gets stuck. Wins with friends count up to 100 ranked points a day.</span>
+      <span style={{ fontSize: 12, fontWeight: 600, color: "#4a4436" }}>{game === "capsule" ? "Seal a prediction for the future. When the time is up, everyone reveals." : "Whoever doesn’t act before the timer runs out loses that round, so a game never gets stuck."} Wins with friends count up to 100 ranked points a day.</span>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <b style={{ fontSize: 13 }}>{game === "arcade" ? "Choose your opponent" : `Invite players (up to ${max})`}{pick.length ? ` · ${pick.length} picked` : ""}</b>

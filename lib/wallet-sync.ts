@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
 import type { WalletClient } from "@zcashlabs/zcash.js";
-import { addressOf, balanceOf, openWallet, walletExists, syncWallet, zecOf } from "./in-app-wallet";
+import { addressOf, balanceOf, openWallet, walletExists, markWalletCreated, syncWallet, zecOf } from "./in-app-wallet";
 import { detectPrizes } from "./wallet-prizes";
 import { cloudRpc, type SponsorPrize } from "./cloud";
 import type { Network } from "./zaddr";
@@ -87,6 +87,8 @@ async function ensureLocal(network: Network) {
     set({ status: "ready", accountId: null, address: null, balance: null, history: [], height: null, error: null, missingAccount: true });
     return null;
   }
+  // Self-heal: if OPFS has the wallet but localStorage lost the flag, re-set it.
+  if (!walletExists(network)) markWalletCreated(network);
   const addr = state.address ?? await addressOf(wallet, acct.id);
   const bal = await balanceOf(wallet, acct.id);
   const hist = await readHistory(wallet, acct.id);

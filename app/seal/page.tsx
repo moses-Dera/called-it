@@ -117,7 +117,32 @@ export default function SealPage() {
         </div>
         {!closed && <Link href={`/tip?f=${encodeURIComponent(fx.id)}`} style={{ fontSize: 13, fontWeight: 700, color: "var(--lime)", textDecoration: "underline" }}>Rather tip the result, goals or both teams scoring? Seal a tip instead</Link>}
       </div>
-      <div style={{ padding: "14px 20px 24px" }}>
+      <div style={{ padding: "0 20px 6px" }}>
+        <div style={{ background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 16, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 4 }}>
+          <span style={{ fontSize: 11, fontWeight: 800, color: "var(--muted)" }}>IF THE FINAL SCORE IS {home} – {away}</span>
+          {([
+            ["Exact score", 50, true],
+            ["Close (1 goal off)", 25, false],
+            ["Near (2 goals off)", 15, false],
+            ["Right result only", 10, false],
+            ["Goal difference", 8, false],
+            ["One team correct", 3, false],
+            ["Wrong", 0, false],
+          ] as const).map(([label, pts, highlight]) => {
+            const mult = (banker && !usedBanker ? 2 : 1);
+            return (
+              <div key={label} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: highlight ? 800 : 600, color: highlight ? "var(--text)" : "var(--muted)", opacity: pts === 0 ? 0.5 : 1 }}>
+                <span>{highlight ? "→ " : ""}{label}</span>
+                <span>{pts === 0 ? "0" : `${pts * mult}${mult > 1 ? " (2x)" : ""} pts`}</span>
+              </div>
+            );
+          })}
+          <div style={{ borderTop: "1px solid var(--line)", marginTop: 2, paddingTop: 4, fontSize: 11, fontWeight: 700, color: "var(--muted)" }}>
+            Early bird doubles all tiers if sealed 24h+ before kickoff
+          </div>
+        </div>
+      </div>
+      <div style={{ padding: "8px 20px 24px" }}>
         <button className="btn btn-primary" style={{ width: "100%", opacity: closed ? 0.5 : 1 }} disabled={closed} onClick={doSeal}><Lock />{closed ? "Kickoff passed" : busy ? "Sealing…" : `Seal ${home} – ${away}`}</button>
       </div>
 

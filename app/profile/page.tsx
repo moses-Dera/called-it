@@ -23,6 +23,11 @@ export default function Profile() {
   useEffect(() => { setMounted(true); }, []);
   const hasInApp = !!user && hasWallet(network);
   const ws = useWalletSync(network, hasInApp, false);
+  const [cloudBackup, setCloudBackup] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!user || hasInApp) return;
+    import("@/lib/cloud").then((m) => m.getWalletBackup(network)).then((b) => setCloudBackup(!!b)).catch(() => setCloudBackup(false));
+  }, [user, hasInApp, network]);
   const nameV = name ?? s.profile.name, addrV = addr ?? s.profile.address;
 
   // Auto-save wallet address when in-app wallet is ready but no profile address set
@@ -82,8 +87,8 @@ export default function Profile() {
           {user && !hasInApp && !showWalletSetup && (
             <section className="paper" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
               <span className="eyebrow" style={{ color: "#5b6b12" }}>Called It wallet</span>
-              <span style={{ fontSize: 13, fontWeight: 600, color: "#111" }}>Get a shielded wallet built into the app. Contest prizes arrive here automatically.</span>
-              <button className="btn" style={{ background: "var(--lime)", color: "#111", border: "2px solid #111" }} onClick={() => setShowWalletSetup(true)}>Set up wallet</button>
+              <span style={{ fontSize: 13, fontWeight: 600, color: "#111" }}>{cloudBackup ? "Your wallet backup is on this account. Restore it to start receiving prizes again." : "Get a shielded wallet built into the app. Contest prizes arrive here automatically."}</span>
+              <button className="btn" style={{ background: "var(--lime)", color: "#111", border: "2px solid #111" }} onClick={() => setShowWalletSetup(true)}>{cloudBackup ? "Restore wallet" : "Set up wallet"}</button>
             </section>
           )}
           {showWalletSetup && !hasInApp && (

@@ -154,10 +154,23 @@ async function sync(first = false) {
   clearSyncRetry();
   busy = true; set({ status: "syncing", error: undefined });
   try {
-    if (needPull) { await pull(uid); needPull = false; }
+    if (needPull) {
+      await pull(uid);
+      needPull = false;
+      // Auto-populate display name from Google on first sign-in
+      const s = getState();
+      if (!s.profile.name && cloud.session?.user.user_metadata?.full_name) {
+        const gName = String(cloud.session.user.user_metadata.full_name).slice(0, 24);
+        saveProfile({ name: gName });
+      }
+    }
     await push(uid);
     retryAttempt = 0;
     set({ status: "synced", error: undefined });
+    // Auto-provision wallet in background on first sign-in
+    if (first) {
+      import("./auto-wallet").then((m) => m.autoProvisionWallet()).catch(() => {});
+    }
   } catch (e) {
     if (isNetworkError(e)) {
       set({ status: "offline", error: undefined });
