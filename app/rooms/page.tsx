@@ -60,34 +60,28 @@ export default function Rooms() {
           <span style={{ flex: 1, fontSize: 14, fontWeight: 700 }}>Sign in to invite friends and get invited.</span><SignInPill />
         </section>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: 20, alignItems: "start" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {invites.length > 0 && (
-              <section style={{ background: "var(--amber)", color: "#111", border: "3px solid #111", boxShadow: "5px 5px 0 var(--text)", borderRadius: 24, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-                <span className="eyebrow">Invites for you</span>
-                {invites.map((r) => (
-                  <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--paper)", border: "2px solid #111", borderRadius: 16, padding: 10 }}>
-                    <Img n={GAME_INFO[r.game].img} size={40} style={{ borderRadius: 12, border: "2px solid #111" }} />
-                    <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14 }}>{r.host_name} invited you</b><div style={{ fontSize: 12, fontWeight: 600, color: "#4a4436" }}>{GAME_INFO[r.game].name}{r.title ? ` · ${r.title}` : ""}</div></div>
-                    <button className="btn" style={{ minHeight: 40, background: "#111", color: "var(--lime)", border: 0 }} onClick={async () => { try { await answerInvite(r.id, true); router.push(`/room?id=${r.id}`); } catch (e) { setMsg(e instanceof Error ? e.message : "Failed"); } }}>Join</button>
-                    <button aria-label="Decline invite" className="btn" style={{ minHeight: 40, background: "transparent", border: "2px solid #111" }} onClick={() => answerInvite(r.id, false).then(reload)}>✕</button>
-                  </div>
-                ))}
-              </section>
-            )}
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <NewRoom game={game} setGame={setGame} onError={setMsg} onCreated={(id) => router.push(`/room?id=${id}`)} />
 
-            <section style={{ background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 24, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-              <span className="eyebrow" style={{ color: "var(--lime)" }}>Join with a code</span>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. 4F7A2C" maxLength={6} className="mono" style={{ ...field, border: "2px solid var(--line)", background: "#0b0f14", color: "var(--text)", letterSpacing: 3 }} />
-                <button className="btn btn-paper" style={{ minHeight: 46 }} onClick={join}>Join</button>
-              </div>
+          {invites.length > 0 && (
+            <section style={{ background: "var(--amber)", color: "#111", border: "3px solid #111", boxShadow: "5px 5px 0 var(--text)", borderRadius: 24, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+              <span className="eyebrow">Invites for you</span>
+              {invites.map((r) => (
+                <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--paper)", border: "2px solid #111", borderRadius: 16, padding: 10 }}>
+                  <Img n={GAME_INFO[r.game].img} size={40} style={{ borderRadius: 12, border: "2px solid #111" }} />
+                  <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14 }}>{r.host_name} invited you</b><div style={{ fontSize: 12, fontWeight: 600, color: "#4a4436" }}>{GAME_INFO[r.game].name}{r.title ? ` · ${r.title}` : ""}</div></div>
+                  <button className="btn" style={{ minHeight: 40, background: "#111", color: "var(--lime)", border: 0 }} onClick={async () => { try { await answerInvite(r.id, true); router.push(`/room?id=${r.id}`); } catch (e) { setMsg(e instanceof Error ? e.message : "Failed"); } }}>Join</button>
+                  <button aria-label="Decline invite" className="btn" style={{ minHeight: 40, background: "transparent", border: "2px solid #111" }} onClick={() => answerInvite(r.id, false).then(reload)}>✕</button>
+                </div>
+              ))}
             </section>
+          )}
 
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 16, alignItems: "start" }}>
             <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <h2 className="display" style={{ margin: 0, fontSize: 22 }}>Your games</h2>
               {rooms === null && <div style={{ fontSize: 13, color: "var(--muted)" }}>Loading…</div>}
-              {rooms && mine.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>No games yet. Start a game from the New game card.</div>}
+              {rooms && mine.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>No games yet. Pick a mode above and create one.</div>}
               {mine.map((r) => (
                 <Link key={r.id} href={`/room?id=${r.id}`} style={{ display: "flex", alignItems: "center", gap: 12, background: "var(--paper)", color: "#111", borderRadius: 16, padding: "10px 12px" }}>
                   <Img n={GAME_INFO[r.game].img} size={42} style={{ borderRadius: 12, border: "2px solid #111" }} />
@@ -100,15 +94,23 @@ export default function Rooms() {
               ))}
             </section>
 
-            <section style={{ background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 20, padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
-              <span className="eyebrow" style={{ color: "var(--lime)" }}>How it works</span>
-              <div style={{ fontSize: 13, color: "#c9d3de", lineHeight: 1.55 }}>1. Pick a game on the right and invite players or share the 6-letter code.</div>
-              <div style={{ fontSize: 13, color: "#c9d3de", lineHeight: 1.55 }}>2. Everyone seals their move privately — nobody sees a choice until all players lock in.</div>
-              <div style={{ fontSize: 13, color: "#c9d3de", lineHeight: 1.55 }}>3. First time playing a mode? Try it solo against bots from the selected game card.</div>
-            </section>
-          </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <section style={{ background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 24, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+                <span className="eyebrow" style={{ color: "var(--lime)" }}>Join with a code</span>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input aria-label="Room code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. 4F7A2C" maxLength={6} className="mono" style={{ ...field, border: "2px solid var(--line)", background: "#0b0f14", color: "var(--text)", letterSpacing: 3 }} />
+                  <button className="btn btn-paper" style={{ minHeight: 46 }} onClick={join}>Join</button>
+                </div>
+              </section>
 
-          <NewRoom game={game} setGame={setGame} onError={setMsg} onCreated={(id) => router.push(`/room?id=${id}`)} />
+              <section style={{ background: "var(--panel)", border: "2px solid var(--line)", borderRadius: 20, padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+                <span className="eyebrow" style={{ color: "var(--lime)" }}>How it works</span>
+                <div style={{ fontSize: 13, color: "#c9d3de", lineHeight: 1.55 }}>1. Pick a game above and invite players or share the 6-letter code.</div>
+                <div style={{ fontSize: 13, color: "#c9d3de", lineHeight: 1.55 }}>2. Everyone seals their move privately — nobody sees a choice until all players lock in.</div>
+                <div style={{ fontSize: 13, color: "#c9d3de", lineHeight: 1.55 }}>3. First time playing a mode? Try it solo against bots from the selected game card.</div>
+              </section>
+            </div>
+          </div>
         </div>
       )}
       <BottomNav active="/rooms" />

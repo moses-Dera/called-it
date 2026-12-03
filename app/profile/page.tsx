@@ -115,7 +115,10 @@ export default function Profile() {
                 <div style={{ fontSize: 12, fontWeight: 700, color: "var(--red, #FF6252)" }}>{ws.error}</div>
               )}
               {ws.missingAccount ? (
-                <div style={{ fontSize: 13, color: "#4a4436", lineHeight: 1.4 }}>This browser doesn&apos;t have your wallet keys stored locally yet.</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ fontSize: 13, color: "#4a4436", lineHeight: 1.4 }}>Wallet storage was cleared on this device. Restore from your cloud backup to continue.</div>
+                  <button className="btn" style={{ background: "var(--lime)", color: "#111", border: "2px solid #111", fontSize: 13 }} onClick={() => setShowWalletSetup(true)}>Restore wallet</button>
+                </div>
               ) : ws.address ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                   <span style={{ fontSize: 11, fontWeight: 800, color: "#4a4436" }}>YOUR ADDRESS</span>

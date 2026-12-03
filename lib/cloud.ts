@@ -74,6 +74,14 @@ export async function signInWithGoogle() {
 }
 export async function signOut() {
   saveProfile({ address: "", name: "" });
+  // Clear wallet localStorage flags so the next sign-in doesn't see the previous user's wallet
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith("calledit:wallet:") || k.startsWith("calledit:wallet-phrase:") || k.startsWith("calledit:device-key:")) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch {}
   await sb()?.auth.signOut();
 }
 /** The signed-in user's access token, for server routes that check who is calling. */
